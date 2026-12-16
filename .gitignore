@@ -1,0 +1,31 @@
+# Spreadsheets, certificates and keys
+*.xlsx
+*.xls
+*.csv
+*.pdf
+*.pem
+*.key
+*.pfx
+*.p12
+*.cer
+*.crt
+.env
+.env.*
+
+# Images (only the diagrams under docs/img are tracked)
+*.jpg
+*.jpeg
+*.png
+*.heic
+!docs/img/**
+
+# Operational data and working folders
+Tankers/
+tankers/
+Descargas/
+PRUEBA/
+Respaldos/
+backups/
+*.bak*
+__pycache__/
+*.pyc

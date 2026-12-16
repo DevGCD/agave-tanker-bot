@@ -1,0 +1,79 @@
+{
+  "name": "Agave - Error Handler",
+  "nodes": [
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "11eb1247-6d2b-4152-b923-5d5586465130",
+      "name": "Error Trigger"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Mensaje de fallo, a todo Blending. Sin URL de ejecucion a proposito: el aviso\n// se lee en el celular.\nconst BLENDING_CHATS = ['100000001', '100000002'];\n\nconst wf = $json.workflow || {};\nconst ex = $json.execution || {};\nconst err = ex.error || {};\nconst nodo = ex.lastNodeExecuted || 'desconocido';\nconst mensaje = (err && err.message) || 'sin detalle';\n\nfunction esc(t) {\n  return String(t == null ? '' : t)\n    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');\n}\n\nconst texto = '<b>Fallo en el bot de Agave</b>\\n\\n' +\n  '  Workflow: ' + esc(wf.name || '') + '\\n' +\n  '  Nodo: ' + esc(nodo) + '\\n' +\n  '  Error: ' + esc(mensaje);\n\nreturn BLENDING_CHATS.map(chatId => ({ json: { chatId, texto } }));\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        220,
+        0
+      ],
+      "id": "af2087bf-8578-46ac-8ad3-0ea3591caee7",
+      "name": "Preparar mensaje error"
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $json.chatId }}",
+        "text": "={{ $json.texto }}",
+        "additionalFields": {
+          "appendAttribution": false,
+          "parse_mode": "HTML"
+        }
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        440,
+        0
+      ],
+      "id": "4f455d51-3552-4778-bfe3-5f924c4372eb",
+      "name": "Avisar por Telegram",
+      "credentials": {
+        "telegramApi": {
+          "name": "telegramApi"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Error Trigger": {
+      "main": [
+        [
+          {
+            "node": "Preparar mensaje error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Preparar mensaje error": {
+      "main": [
+        [
+          {
+            "node": "Avisar por Telegram",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  }
+}

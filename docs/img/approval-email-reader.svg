@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-40 -140 3140 416" width="3140" height="416" font-family="Segoe UI,Arial,sans-serif" font-size="14">
+<rect x="-40" y="-140" width="3140" height="416" fill="#f7f7f8"/>
+<path d="M200 28.0 C260 28.0 160 28.0 220 28.0" fill="none" stroke="#9a9aa5" stroke-width="2"/>
+<path d="M420 28.0 C480 28.0 380 28.0 440 28.0" fill="none" stroke="#9a9aa5" stroke-width="2"/>
+<path d="M640 28.0 C700 28.0 600 28.0 660 28.0" fill="none" stroke="#9a9aa5" stroke-width="2"/>
+<path d="M860 28.0 C920 28.0 820 28.0 880 28.0" fill="none" stroke="#9a9aa5" stroke-width="2"/>
+<path d="M1080 28.0 C1140 28.0 1040 28.0 1100 28.0" fill="none" stroke="#9a9aa5" stroke-width="2"/>
+<path d="M1300 28.0 C1360 28.0 1260 28.0 1320 28.0" fill="none" stroke="#9a9aa5" stroke-width="2"/>
+<path d="M1960 28.0 C2020 28.0 1920 28.0 1980 28.0" fill="none" stroke="#9a9aa5" stroke-width="2"/>
+<path d="M2180 28.0 C2240 28.0 2360 -72.0 2420 -72.0" fill="none" stroke="#9a9aa5" stroke-width="2"/>
+<path d="M2180 28.0 C2240 28.0 2140 -72.0 2200 -72.0" fill="none" stroke="#9a9aa5" stroke-width="2"/>
+<path d="M2180 28.0 C2240 28.0 2360 148.0 2420 148.0" fill="none" stroke="#9a9aa5" stroke-width="2"/>
+<path d="M2180 28.0 C2240 28.0 2580 28.0 2640 28.0" fill="none" stroke="#9a9aa5" stroke-width="2"/>
+<path d="M2620 -72.0 C2680 -72.0 2580 28.0 2640 28.0" fill="none" stroke="#9a9aa5" stroke-width="2"/>
+<path d="M2840 28.0 C2900 28.0 2690 -32.0 2750 -32.0" fill="none" stroke="#9a9aa5" stroke-width="2"/>
+<path d="M2840 28.0 C2900 28.0 2580 208.0 2640 208.0" fill="none" stroke="#9a9aa5" stroke-width="2"/>
+<path d="M2840 208.0 C2900 208.0 2800 208.0 2860 208.0" fill="none" stroke="#9a9aa5" stroke-width="2"/>
+<path d="M1520 28.0 C1580 28.0 1700 28.0 1760 28.0" fill="none" stroke="#9a9aa5" stroke-width="2"/>
+<path d="M2950 -32.0 C3010 -32.0 2800 28.0 2860 28.0" fill="none" stroke="#9a9aa5" stroke-width="2"/>
+<rect x="0" y="0" width="200" height="56" rx="8" fill="#fff" stroke="#c23b3b" stroke-width="2"/><rect x="0" y="0" width="8" height="56" rx="3" fill="#c23b3b"/><text x="16" y="24" fill="#222">Cada 10 minutos</text><text x="16" y="43" fill="#c23b3b" font-size="11">scheduleTrigger</text>
+<rect x="220" y="0" width="200" height="56" rx="8" fill="#fff" stroke="#7c5cbf" stroke-width="2"/><rect x="220" y="0" width="8" height="56" rx="3" fill="#7c5cbf"/><text x="236" y="24" fill="#222">Leer correos Directora</text><text x="236" y="43" fill="#7c5cbf" font-size="11">httpRequest</text>
+<rect x="440" y="0" width="200" height="56" rx="8" fill="#fff" stroke="#d65076" stroke-width="2"/><rect x="440" y="0" width="8" height="56" rx="3" fill="#d65076"/><text x="456" y="24" fill="#222">Leer correos procesados</text><text x="456" y="43" fill="#d65076" font-size="11">dataTable</text>
+<rect x="660" y="0" width="200" height="56" rx="8" fill="#fff" stroke="#e8772e" stroke-width="2"/><rect x="660" y="0" width="8" height="56" rx="3" fill="#e8772e"/><text x="676" y="24" fill="#222">Elegir correo nuevo</text><text x="676" y="43" fill="#e8772e" font-size="11">code</text>
+<rect x="880" y="0" width="200" height="56" rx="8" fill="#fff" stroke="#e8772e" stroke-width="2"/><rect x="880" y="0" width="8" height="56" rx="3" fill="#e8772e"/><text x="896" y="24" fill="#222">Preparar parseo</text><text x="896" y="43" fill="#e8772e" font-size="11">code</text>
+<rect x="1100" y="0" width="200" height="56" rx="8" fill="#fff" stroke="#7c5cbf" stroke-width="2"/><rect x="1100" y="0" width="8" height="56" rx="3" fill="#7c5cbf"/><text x="1116" y="24" fill="#222">Leer estatus con Claude</text><text x="1116" y="43" fill="#7c5cbf" font-size="11">httpRequest</text>
+<rect x="1760" y="0" width="200" height="56" rx="8" fill="#fff" stroke="#e8772e" stroke-width="2"/><rect x="1760" y="0" width="8" height="56" rx="3" fill="#e8772e"/><text x="1776" y="24" fill="#222">Aplicar estatus</text><text x="1776" y="43" fill="#e8772e" font-size="11">code</text>
+<rect x="1980" y="0" width="200" height="56" rx="8" fill="#fff" stroke="#3a9d5d" stroke-width="2"/><rect x="1980" y="0" width="8" height="56" rx="3" fill="#3a9d5d"/><text x="1996" y="24" fill="#222">Escribir de verdad?</text><text x="1996" y="43" fill="#3a9d5d" font-size="11">if</text>
+<rect x="2200" y="-100" width="200" height="56" rx="8" fill="#fff" stroke="#d65076" stroke-width="2"/><rect x="2200" y="-100" width="8" height="56" rx="3" fill="#d65076"/><text x="2216" y="-76" fill="#222">Actualizar estatus tanker</text><text x="2216" y="-57" fill="#d65076" font-size="11">dataTable</text>
+<rect x="2420" y="-100" width="200" height="56" rx="8" fill="#fff" stroke="#7c5cbf" stroke-width="2"/><rect x="2420" y="-100" width="8" height="56" rx="3" fill="#7c5cbf"/><text x="2436" y="-76" fill="#222">Escribir estatus en Excel</text><text x="2436" y="-57" fill="#7c5cbf" font-size="11">httpRequest</text>
+<rect x="2640" y="0" width="200" height="56" rx="8" fill="#fff" stroke="#e8772e" stroke-width="2"/><rect x="2640" y="0" width="8" height="56" rx="3" fill="#e8772e"/><text x="2656" y="24" fill="#222">Reporte de estatus</text><text x="2656" y="43" fill="#e8772e" font-size="11">code</text>
+<rect x="2860" y="0" width="200" height="56" rx="8" fill="#fff" stroke="#2AABEE" stroke-width="2"/><rect x="2860" y="0" width="8" height="56" rx="3" fill="#2AABEE"/><text x="2876" y="24" fill="#222">Avisar estatus</text><text x="2876" y="43" fill="#2AABEE" font-size="11">telegram</text>
+<rect x="2640" y="180" width="200" height="56" rx="8" fill="#fff" stroke="#e8772e" stroke-width="2"/><rect x="2640" y="180" width="8" height="56" rx="3" fill="#e8772e"/><text x="2656" y="204" fill="#222">Marcar procesado</text><text x="2656" y="223" fill="#e8772e" font-size="11">code</text>
+<rect x="2860" y="180" width="200" height="56" rx="8" fill="#fff" stroke="#d65076" stroke-width="2"/><rect x="2860" y="180" width="8" height="56" rx="3" fill="#d65076"/><text x="2876" y="204" fill="#222">Guardar correo procesado</text><text x="2876" y="223" fill="#d65076" font-size="11">dataTable</text>
+<rect x="1320" y="0" width="200" height="56" rx="8" fill="#fff" stroke="#d65076" stroke-width="2"/><rect x="1320" y="0" width="8" height="56" rx="3" fill="#d65076"/><text x="1336" y="24" fill="#222">Leer tankers (estatus)</text><text x="1336" y="43" fill="#d65076" font-size="11">dataTable</text>
+<rect x="2420" y="120" width="200" height="56" rx="8" fill="#fff" stroke="#7c5cbf" stroke-width="2"/><rect x="2420" y="120" width="8" height="56" rx="3" fill="#7c5cbf"/><text x="2436" y="144" fill="#222">Escribir status en tracker</text><text x="2436" y="163" fill="#7c5cbf" font-size="11">httpRequest</text>
+<rect x="2750" y="-60" width="200" height="56" rx="8" fill="#fff" stroke="#3a9d5d" stroke-width="2"/><rect x="2750" y="-60" width="8" height="56" rx="3" fill="#3a9d5d"/><text x="2766" y="-36" fill="#222">Vale la pena avisar?</text><text x="2766" y="-17" fill="#3a9d5d" font-size="11">if</text>
+</svg>

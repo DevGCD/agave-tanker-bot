@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-40 -140 2260 356" width="2260" height="356" font-family="Segoe UI,Arial,sans-serif" font-size="14">
+<rect x="-40" y="-140" width="2260" height="356" fill="#f7f7f8"/>
+<path d="M200 28.0 C260 28.0 160 28.0 220 28.0" fill="none" stroke="#9a9aa5" stroke-width="2"/>
+<path d="M420 28.0 C480 28.0 380 28.0 440 28.0" fill="none" stroke="#9a9aa5" stroke-width="2"/>
+<path d="M640 28.0 C700 28.0 600 28.0 660 28.0" fill="none" stroke="#9a9aa5" stroke-width="2"/>
+<path d="M860 28.0 C920 28.0 820 28.0 880 28.0" fill="none" stroke="#9a9aa5" stroke-width="2"/>
+<path d="M1080 28.0 C1140 28.0 1040 28.0 1100 28.0" fill="none" stroke="#9a9aa5" stroke-width="2"/>
+<path d="M1300 28.0 C1360 28.0 1260 28.0 1320 28.0" fill="none" stroke="#9a9aa5" stroke-width="2"/>
+<path d="M1520 28.0 C1580 28.0 1480 -72.0 1540 -72.0" fill="none" stroke="#9a9aa5" stroke-width="2"/>
+<path d="M1520 28.0 C1580 28.0 1700 148.0 1760 148.0" fill="none" stroke="#9a9aa5" stroke-width="2"/>
+<path d="M1740 -72.0 C1800 -72.0 1700 -72.0 1760 -72.0" fill="none" stroke="#9a9aa5" stroke-width="2"/>
+<path d="M1960 -72.0 C2020 -72.0 1700 148.0 1760 148.0" fill="none" stroke="#9a9aa5" stroke-width="2"/>
+<path d="M1960 148.0 C2020 148.0 1920 148.0 1980 148.0" fill="none" stroke="#9a9aa5" stroke-width="2"/>
+<rect x="0" y="0" width="200" height="56" rx="8" fill="#fff" stroke="#c23b3b" stroke-width="2"/><rect x="0" y="0" width="8" height="56" rx="3" fill="#c23b3b"/><text x="16" y="24" fill="#222">Cada noche 02:30</text><text x="16" y="43" fill="#c23b3b" font-size="11">scheduleTrigger</text>
+<rect x="220" y="0" width="200" height="56" rx="8" fill="#fff" stroke="#7c5cbf" stroke-width="2"/><rect x="220" y="0" width="8" height="56" rx="3" fill="#7c5cbf"/><text x="236" y="24" fill="#222">Obtener workflows</text><text x="236" y="43" fill="#7c5cbf" font-size="11">httpRequest</text>
+<rect x="440" y="0" width="200" height="56" rx="8" fill="#fff" stroke="#7c5cbf" stroke-width="2"/><rect x="440" y="0" width="8" height="56" rx="3" fill="#7c5cbf"/><text x="456" y="24" fill="#222">Obtener data tables</text><text x="456" y="43" fill="#7c5cbf" font-size="11">httpRequest</text>
+<rect x="660" y="0" width="200" height="56" rx="8" fill="#fff" stroke="#e8772e" stroke-width="2"/><rect x="660" y="0" width="8" height="56" rx="3" fill="#e8772e"/><text x="676" y="24" fill="#222">Expandir tablas agave</text><text x="676" y="43" fill="#e8772e" font-size="11">code</text>
+<rect x="880" y="0" width="200" height="56" rx="8" fill="#fff" stroke="#7c5cbf" stroke-width="2"/><rect x="880" y="0" width="8" height="56" rx="3" fill="#7c5cbf"/><text x="896" y="24" fill="#222">Obtener filas por tabla</text><text x="896" y="43" fill="#7c5cbf" font-size="11">httpRequest</text>
+<rect x="1100" y="0" width="200" height="56" rx="8" fill="#fff" stroke="#e8772e" stroke-width="2"/><rect x="1100" y="0" width="8" height="56" rx="3" fill="#e8772e"/><text x="1116" y="24" fill="#222">Armar backup</text><text x="1116" y="43" fill="#e8772e" font-size="11">code</text>
+<rect x="1320" y="0" width="200" height="56" rx="8" fill="#fff" stroke="#3a9d5d" stroke-width="2"/><rect x="1320" y="0" width="8" height="56" rx="3" fill="#3a9d5d"/><text x="1336" y="24" fill="#222">Backup armado OK?</text><text x="1336" y="43" fill="#3a9d5d" font-size="11">if</text>
+<rect x="1540" y="-100" width="200" height="56" rx="8" fill="#fff" stroke="#7c5cbf" stroke-width="2"/><rect x="1540" y="-100" width="8" height="56" rx="3" fill="#7c5cbf"/><text x="1556" y="-76" fill="#222">Subir respaldo a OneDrive</text><text x="1556" y="-57" fill="#7c5cbf" font-size="11">httpRequest</text>
+<rect x="1760" y="-100" width="200" height="56" rx="8" fill="#fff" stroke="#3a9d5d" stroke-width="2"/><rect x="1760" y="-100" width="8" height="56" rx="3" fill="#3a9d5d"/><text x="1776" y="-76" fill="#222">Subida OK?</text><text x="1776" y="-57" fill="#3a9d5d" font-size="11">if</text>
+<rect x="1760" y="120" width="200" height="56" rx="8" fill="#fff" stroke="#e8772e" stroke-width="2"/><rect x="1760" y="120" width="8" height="56" rx="3" fill="#e8772e"/><text x="1776" y="144" fill="#222">Mensaje de fallo</text><text x="1776" y="163" fill="#e8772e" font-size="11">code</text>
+<rect x="1980" y="120" width="200" height="56" rx="8" fill="#fff" stroke="#2AABEE" stroke-width="2"/><rect x="1980" y="120" width="8" height="56" rx="3" fill="#2AABEE"/><text x="1996" y="144" fill="#222">Avisar fallo de respaldo</text><text x="1996" y="163" fill="#2AABEE" font-size="11">telegram</text>
+</svg>

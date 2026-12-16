@@ -1,0 +1,396 @@
+{
+  "name": "Agave - Respaldo diario",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "days",
+              "triggerAtHour": 2,
+              "triggerAtMinute": 30
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ],
+      "id": "7a3beecb-e2e2-4fcb-8fb9-315a76b996d0",
+      "name": "Cada noche 02:30"
+    },
+    {
+      "parameters": {
+        "url": "https://n8n.example.com/api/v1/workflows?limit=100",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "n8nApi",
+        "options": {
+          "response": {
+            "response": {
+              "neverError": true
+            }
+          }
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        220,
+        0
+      ],
+      "id": "840d8d01-3d22-4203-a92d-9ac0e6df7bce",
+      "name": "Obtener workflows",
+      "alwaysOutputData": true,
+      "credentials": {
+        "n8nApi": {
+          "name": "n8nApi"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "url": "https://n8n.example.com/api/v1/data-tables?limit=100",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "n8nApi",
+        "options": {
+          "response": {
+            "response": {
+              "neverError": true
+            }
+          }
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        440,
+        0
+      ],
+      "id": "7ba68d37-4fc1-4b97-b3b0-2e9c81ff0d1c",
+      "name": "Obtener data tables",
+      "alwaysOutputData": true,
+      "credentials": {
+        "n8nApi": {
+          "name": "n8nApi"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// De todas las data tables de la instancia, deja SOLO las de este proyecto.\n// Las de otros proyectos las respalda su propio workflow.\nconst MIAS = /_agave|conversacion_calidad/;\n\nconst tablas = ($json.data) || [];\nconst mias = tablas.filter(t => MIAS.test(String(t.name)));\n\nif (!mias.length) return [];\n\nreturn mias.map(t => ({ json: {\n  tabla: t.name,\n  tabla_id: t.id,\n  columnas: (t.columns || []).map(c => c.name),\n  url: 'https://n8n.example.com/api/v1/data-tables/' + t.id + '/rows?limit=250',\n} }));\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        660,
+        0
+      ],
+      "id": "56b1943c-d7c1-4f47-8b78-7e89a4fa7d7f",
+      "name": "Expandir tablas agave"
+    },
+    {
+      "parameters": {
+        "url": "={{ $json.url }}",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "n8nApi",
+        "options": {
+          "response": {
+            "response": {
+              "neverError": true
+            }
+          }
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        880,
+        0
+      ],
+      "id": "2a8d3d19-bc7e-452b-9fcd-730bccd7fd46",
+      "name": "Obtener filas por tabla",
+      "alwaysOutputData": true,
+      "credentials": {
+        "n8nApi": {
+          "name": "n8nApi"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Arma el JSON del respaldo. Si algo no cuadra, devuelve ok:false para que el\n// workflow avise por Telegram en vez de subir un archivo incompleto.\nconst MIOS = ['WF_TANKER_BOT', 'WF_APPROVAL', 'WF_ERROR'];\n\nconst todos = ($('Obtener workflows').first().json.data) || [];\nconst workflows = todos.filter(w => MIOS.includes(w.id));\n\nif (workflows.length !== MIOS.length) {\n  return [{ json: { ok: false, contenido: '', nombre: '',\n    motivo: 'Esperaba ' + MIOS.length + ' workflows de Agave y la API devolvio ' + workflows.length } }];\n}\n\nconst metas = $('Expandir tablas agave').all().map(i => i.json);\nconst respuestas = $input.all().map(i => i.json);\n\nif (!metas.length) {\n  return [{ json: { ok: false, contenido: '', nombre: '',\n    motivo: 'No se listo ninguna data table de Agave' } }];\n}\nif (respuestas.length !== metas.length) {\n  return [{ json: { ok: false, contenido: '', nombre: '',\n    motivo: 'Descuadre: ' + metas.length + ' tablas pero ' + respuestas.length + ' respuestas' } }];\n}\n\nconst tablas = {};\nlet totalFilas = 0;\nfor (let i = 0; i < metas.length; i++) {\n  const filas = (respuestas[i] && respuestas[i].data) || [];\n  totalFilas += filas.length;\n  tablas[metas[i].tabla] = { id: metas[i].tabla_id, columnas: metas[i].columnas, filas };\n}\n\nconst d = new Date();\nconst p = n => String(n).padStart(2, '0');\nconst fecha = d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate());\n\nconst backup = {\n  proyecto: 'Agave',\n  generado: d.toISOString(),\n  // Las credenciales NO se respaldan: n8n solo devuelve la referencia {id,name},\n  // nunca los secretos. Un restore desde cero exige recrearlas a mano.\n  aviso: 'Las credenciales no van en el respaldo. Hay que recrearlas y rehacer los OAuth.',\n  workflows,\n  tablas,\n  resumen: {\n    workflows: workflows.length,\n    tablas: Object.keys(tablas).length,\n    filas: totalFilas,\n  },\n};\n\nconst contenido = JSON.stringify(backup, null, 2);\n\nreturn [{ json: {\n  ok: true,\n  motivo: '',\n  nombre: 'backup_agave_' + fecha + '.json',\n  contenido,\n  bytes: contenido.length,\n  resumen: backup.resumen,\n} }];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1100,
+        0
+      ],
+      "id": "e306dcc0-ea56-4592-85d0-d08c094b18d6",
+      "name": "Armar backup"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "f9175e43-6a86-4b96-8074-1c52cdcecc9f",
+              "leftValue": "={{ $json.ok }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1320,
+        0
+      ],
+      "id": "9c9e0e77-803a-47f4-a36a-e5fc3f044ade",
+      "name": "Backup armado OK?"
+    },
+    {
+      "parameters": {
+        "method": "PUT",
+        "url": "=https://graph.microsoft.com/v1.0/me/drive/root:/Proyecto%20Agave/Documentos/Respaldos/{{ $json.nombre }}:/content",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "microsoftOneDriveOAuth2Api",
+        "sendBody": true,
+        "contentType": "raw",
+        "rawContentType": "application/json",
+        "body": "={{ $json.contenido }}",
+        "options": {
+          "response": {
+            "response": {
+              "neverError": true
+            }
+          }
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1540,
+        -100
+      ],
+      "id": "51d11a71-a682-47bd-966e-38eaa3f112f2",
+      "name": "Subir respaldo a OneDrive",
+      "alwaysOutputData": true,
+      "credentials": {
+        "microsoftOneDriveOAuth2Api": {
+          "name": "microsoftOneDriveOAuth2Api"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "72b1d5e5-e681-45ea-93c4-89d853585e67",
+              "leftValue": "={{ $json.webUrl && Number($json.size || 0) > 3000 }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1760,
+        -100
+      ],
+      "id": "5cb5d37e-d3e1-4e9b-bb2d-8417a2beb07e",
+      "name": "Subida OK?"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Un unico mensaje, diga lo que diga el motivo del fallo. A todo Blending.\nconst BLENDING_CHATS = ['100000001', '100000002'];\n\nconst a = $('Armar backup').all()[0].json || {};\nconst motivo = a.ok\n  ? 'la subida a OneDrive no dejo un archivo valido'\n  : (a.motivo || 'sin detalle');\n\nconst texto = '<b>El respaldo de Agave FALLO</b>\\n\\n' +\n  '  Motivo: ' + String(motivo) + '\\n\\n' +\n  'No hay copia nueva de hoy. Revisa la ejecucion en n8n.';\n\nreturn BLENDING_CHATS.map(chatId => ({ json: { chatId, texto } }));\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1760,
+        120
+      ],
+      "id": "5bbd1c77-d704-4ca9-8b07-2a4e904cc0fb",
+      "name": "Mensaje de fallo"
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $json.chatId }}",
+        "text": "={{ $json.texto }}",
+        "additionalFields": {
+          "appendAttribution": false,
+          "parse_mode": "HTML"
+        }
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1980,
+        120
+      ],
+      "id": "3de09611-7633-4a22-8945-d9224f90706c",
+      "name": "Avisar fallo de respaldo",
+      "credentials": {
+        "telegramApi": {
+          "name": "telegramApi"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Cada noche 02:30": {
+      "main": [
+        [
+          {
+            "node": "Obtener workflows",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Obtener workflows": {
+      "main": [
+        [
+          {
+            "node": "Obtener data tables",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Obtener data tables": {
+      "main": [
+        [
+          {
+            "node": "Expandir tablas agave",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Expandir tablas agave": {
+      "main": [
+        [
+          {
+            "node": "Obtener filas por tabla",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Obtener filas por tabla": {
+      "main": [
+        [
+          {
+            "node": "Armar backup",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Armar backup": {
+      "main": [
+        [
+          {
+            "node": "Backup armado OK?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Backup armado OK?": {
+      "main": [
+        [
+          {
+            "node": "Subir respaldo a OneDrive",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Mensaje de fallo",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Subir respaldo a OneDrive": {
+      "main": [
+        [
+          {
+            "node": "Subida OK?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Subida OK?": {
+      "main": [
+        [],
+        [
+          {
+            "node": "Mensaje de fallo",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mensaje de fallo": {
+      "main": [
+        [
+          {
+            "node": "Avisar fallo de respaldo",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  }
+}

@@ -1,0 +1,608 @@
+{
+  "name": "Agave - Estatus Directora",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "minutes",
+              "minutesInterval": 10
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ],
+      "id": "30c8888a-12c7-451d-844c-3203ee253c49",
+      "name": "Cada 10 minutos"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://mail-service.example.com:8000/read-mail",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBasicAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\"fromAddress\": \"director@example.com\", \"sinceHours\": 168, \"limit\": 30, \"bodyMaxChars\": 6000}",
+        "options": {
+          "timeout": 180000,
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "neverError": true
+            }
+          }
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        220,
+        0
+      ],
+      "id": "6126ce14-d610-407a-9f58-ddda8c885953",
+      "name": "Leer correos Directora",
+      "alwaysOutputData": true,
+      "credentials": {
+        "httpBasicAuth": {
+          "name": "httpBasicAuth"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "value": "TBL_PROCESSED_MAIL",
+          "mode": "list",
+          "cachedResultName": "correos_procesados_agave"
+        },
+        "returnAll": true
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        440,
+        0
+      ],
+      "id": "83fac42d-d32d-4dc5-b597-a2e588f02c4f",
+      "name": "Leer correos procesados",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "jsCode": "// Elige el correo mas antiguo de la Directora que todavia no se ha procesado.\n// Se procesa UNO por corrida: el schedule vuelve a pasar enseguida y asi cada\n// ejecucion es facil de leer cuando algo sale mal.\nconst resp = $('Leer correos Directora').all()[0].json || {};\nconst mensajes = (resp.body && resp.body.messages) || resp.messages || [];\n\nconst vistos = new Set(\n  $input.all().map(i => i.json).filter(r => r && r.message_id).map(r => String(r.message_id))\n);\n\nconst nuevos = mensajes\n  .filter(m => m && m.messageId && !vistos.has(String(m.messageId)))\n  .sort((a, b) => String(a.received || '').localeCompare(String(b.received || '')));\n\nif (!nuevos.length) return [];   // nada nuevo: la corrida termina aqui, en silencio\n\nconst m = nuevos[0];\nreturn [{ json: {\n  messageId: m.messageId,\n  sender: m.sender,\n  subject: m.subject,\n  received: m.received,\n  bodyText: String(m.bodyText || '').slice(0, 6000),\n  restantes: nuevos.length - 1,\n} }];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        660,
+        0
+      ],
+      "id": "ee3d1844-8df5-48f8-bfb5-1ed33bf63a17",
+      "name": "Elegir correo nuevo"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Arma el body para que Claude lea el correo de la Directora.\n// Se hace en un Code node y no en una expresion porque el esquema del tool\n// termina en '}}' y n8n lo leeria como el cierre de la expresion.\nconst m = $json;\n\nconst PROMPT = [\n  'Este es un correo de la Directora de Calidad. PUEDE ser sobre uno o varios tankers de agave',\n  'recibidos, o puede ser sobre cualquier otro tema.',\n  '',\n  'Los asuntos de los correos de tankers han tenido varias formas, y habra mas:',\n  \"  'Tanker Received 08/26/2026'  |  'Agave receiving - Tanker 50 - Lot 10002AA - OUT OF SPEC'\",\n  'No te guies por el asunto: mira si el contenido habla de tankers de agave muestreados.',\n  'Si el correo NO va de eso, devuelve status unknown y la lista de tankers vacia.',\n  '',\n  'Arriba esta SU respuesta; mas abajo viene citado el correo original con una tabla de los tankers muestreados.',\n  '',\n  'Necesito dos cosas:',\n  '',\n  '1. EL ESTATUS que ella decide, leyendo SOLO su respuesta (la parte de arriba), no el correo citado:',\n  \"   - 'approved' si dice Approved, Active, 'please receive in active status', 'yes ... approved',\",\n  \"     o aprueba aunque sea con matices (por ejemplo 'Yes but it is approved by the customer').\",\n  \"     OJO: 'active' y 'approved' significan lo mismo aqui, los dos son aprobado.\",\n  \"   - 'on_hold' si dice On Hold, hold, pending, o pide esperar.\",\n  \"   - 'rejected' si dice Rejected, Reject, do not receive, o rechaza el producto.\",\n  \"   - 'unknown' si su respuesta no dice nada claro sobre el estatus.\",\n  '',\n  '2. LOS NUMEROS DE TANKER que cubre el correo, leyendo la tabla citada.',\n  '   El numero puede venir de dos formas, y hay que aceptar las dos:',\n  \"   - en una columna llamada 'Tanker #' (por ejemplo 62, 65, 67)\",\n  \"   - dentro de una columna 'Comment' con la forma 'Tank#51' o 'Tank #41'\",\n  '   Devuelve solo los digitos, por ejemplo \"62\". Un correo puede cubrir VARIOS tankers: devuelvelos todos.',\n  '   No confundas el numero de tanker con el Lot no (que lleva letras, como 10002AA),',\n  '   ni con el Pfund, el Brix, el Moisture ni las fechas.',\n  '',\n  'Si no puedes leer algo con seguridad, marca confianza baja. No inventes numeros de tanker.',\n].join('\\n');\n\nconst TOOL = {\n  name: 'reportar_estatus',\n  description: 'Reporta el estatus decidido por la Directora y los tankers que cubre el correo.',\n  input_schema: {\n    type: 'object',\n    properties: {\n      status: { type: 'string', enum: ['approved', 'on_hold', 'rejected', 'unknown'],\n                description: 'El estatus que decide la Directora en su respuesta' },\n      status_texto: { type: 'string', description: 'La frase textual de la que sacaste el estatus' },\n      tankers: { type: 'array', items: { type: 'string' },\n                 description: 'Numeros de tanker que cubre el correo, solo digitos' },\n      confianza: { type: 'string', enum: ['alta', 'baja'] },\n      observaciones: { type: 'string', description: 'Nota breve si algo quedo dudoso. Vacio si todo claro.' },\n    },\n    required: ['status', 'status_texto', 'tankers', 'confianza', 'observaciones'],\n  },\n};\n\nconst contenido =\n  'ASUNTO: ' + String(m.subject || '') + '\\n' +\n  'DE: ' + String(m.sender || '') + '\\n' +\n  'FECHA: ' + String(m.received || '') + '\\n\\n' +\n  '--- CUERPO ---\\n' + String(m.bodyText || '');\n\nreturn [{ json: {\n  messageId: m.messageId,\n  sender: m.sender,\n  subject: m.subject,\n  received: m.received,\n  body: {\n    model: 'claude-opus-5',\n    max_tokens: 2000,\n    output_config: { effort: 'low' },\n    tools: [TOOL],\n    tool_choice: { type: 'tool', name: 'reportar_estatus' },\n    messages: [{ role: 'user', content: [{ type: 'text', text: PROMPT + '\\n\\n' + contenido }] }],\n  },\n} }];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        880,
+        0
+      ],
+      "id": "cd0c729f-d0e9-4add-bba5-e331a0e95e7f",
+      "name": "Preparar parseo"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.anthropic.com/v1/messages",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "anthropic-version",
+              "value": "2023-06-01"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.body) }}",
+        "options": {
+          "timeout": 120000
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1100,
+        0
+      ],
+      "id": "22c64034-5b60-4d80-93a3-7016fc072637",
+      "name": "Leer estatus con Claude",
+      "credentials": {
+        "httpHeaderAuth": {
+          "name": "httpHeaderAuth"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Lee lo que devolvio Claude, lo cruza con los tankers reales y emite UN item\n// por tanker mencionado en el correo.\n//\n// AUDITORIA F-02: antes esto eran dos nodos, y el de en medio era un get de\n// Data Table filtrado por item. Ese get colapsaba los N items en 1 y el correo\n// que aprobaba dos tankers solo aplicaba al primero: el segundo se perdia en\n// silencio. Ahora se leen TODOS los tankers de una vez y el cruce se hace aqui,\n// sin fan-out intermedio.\n//\n// MODO_SIMULACION en true => no se escribe nada, solo se reporta lo entendido.\nconst MODO_SIMULACION = false;\n\nconst ctx = $('Preparar parseo').all()[0].json;\nconst tankers = $input.all().map(i => i.json).filter(t => t && t.tanker_numero);\n\nconst MAPA = {\n  approved: { etapa: 'aprobado',  status: 'APPROVED' },\n  on_hold:  { etapa: 'on_hold',   status: 'ON HOLD' },\n  rejected: { etapa: 'rechazado', status: 'REJECTED' },\n};\n\nlet d = null;\ntry {\n  const b = ($('Leer estatus con Claude').all()[0].json.content || [])\n    .find(x => x.type === 'tool_use' && x.name === 'reportar_estatus');\n  if (b) d = b.input;\n} catch (e) { /* d se queda en null */ }\n\nconst base = {\n  simulacion: MODO_SIMULACION,\n  messageId: ctx.messageId,\n  sender: ctx.sender,\n  subject: ctx.subject,\n  received: ctx.received,\n  fechaStatus: new Date().toISOString(),\n};\n\nif (!d || d.status === 'unknown' || !Array.isArray(d.tankers) || !d.tankers.length) {\n  // Ahora el filtro es solo por remitente: llegan tambien correos de Director que no\n  // van de tankers. Esos se marcan procesados y no se avisa, o el bot seria ruido.\n  const noVaDeTankers = !d || (d.status === 'unknown' && (!d.tankers || !d.tankers.length));\n  return [{ json: Object.assign({}, base, {\n    ok: false, aplicado: false, silencioso: noVaDeTankers,\n    status: d ? String(d.status || 'unknown') : 'unknown',\n    statusTexto: d ? String(d.status_texto || '') : '',\n    tanker_numero: '', tankers: [],\n    confianza: d ? String(d.confianza || 'baja') : 'baja',\n    observaciones: d ? String(d.observaciones || '') : 'no pude leer el correo',\n  }) }];\n}\n\nconst m = MAPA[d.status];\nconst lista = d.tankers.map(t => String(t).replace(/[^0-9A-Za-z]/g, '')).filter(Boolean);\n\nreturn lista.map(num => {\n  // El mismo numero de pipa se reutiliza entre lotes: solo cuenta el que sigue\n  // en vuelo, nunca uno ya descargado de un ciclo anterior.\n  const t = tankers.find(x => String(x.tanker_numero) === num && String(x.etapa) !== 'descargado');\n  const com = Object.assign({}, base, {\n    ok: true,\n    status: d.status,\n    statusTexto: String(d.status_texto || ''),\n    statusExcel: m.status,\n    etapa: m.etapa,\n    tanker_numero: num,\n    tankers: lista,\n    confianza: String(d.confianza || 'baja'),\n    observaciones: String(d.observaciones || ''),\n  });\n  if (!t) {\n    return { json: Object.assign(com, {\n      aplicado: false,\n      motivo: 'no hay ningun tanker ' + num + ' en vuelo',\n    }) };\n  }\n  // La etapa no retrocede (misma regla F-17 que /estatus). Paso el 2026-11-18:\n  // Director respondio en la misma cadena aprobando el tanker 30, Claude conto\n  // tambien el 74 (ya aprobado y con silo) y este nodo lo regreso de\n  // 'asignado' a 'aprobado': /descargado dejo de verlo con silo.\n  // Un 'approved' sobre un tanker ya aprobado o asignado solo registra estatus\n  // y fecha. Hold y rejected si mueven la etapa: bloquean y tienen que verse.\n  const etapaActual = String(t.etapa || '');\n  const YA_APROBADO = ['aprobado', 'asignado'];\n  const mueveEtapa = m.etapa !== 'aprobado' || !YA_APROBADO.includes(etapaActual);\n  const fila = Number(t.fila_tracker) || 0;\n  return { json: Object.assign(com, {\n    aplicado: true,\n    etapa: mueveEtapa ? m.etapa : etapaActual,\n    etapaSinCambio: !mueveEtapa,\n    tankerId: t.id,\n    lot_number: t.lot_number,\n    etapaAnterior: t.etapa,\n    fila,\n    rango: fila ? ('H' + fila + ':I' + fila) : '',\n    // Fila de este tanker en el tracker de Calidad. Se guardo en\n    // 'sincronizado_s' cuando la capa 2 creo la fila.\n    filaTracker: Number(t.sincronizado_s) || 0,\n    excelBody: { values: [[m.status, new Date().toISOString().slice(0, 10)]] },\n  }) };\n});\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1760,
+        0
+      ],
+      "id": "7452eb52-dff7-4c60-816c-121d58718c67",
+      "name": "Aplicar estatus"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "3233cff5-dab9-4c3f-9625-fdab7565bdac",
+              "leftValue": "={{ $json.simulacion !== true && $json.aplicado === true }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1980,
+        0
+      ],
+      "id": "d0de4db1-fe57-4c4f-987b-2cb619012d11",
+      "name": "Escribir de verdad?"
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "dataTableId": {
+          "__rl": true,
+          "value": "TBL_TANKERS",
+          "mode": "list",
+          "cachedResultName": "tankers_agave"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyValue": "={{ $json.tankerId }}"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "etapa": "={{ $json.etapa }}",
+            "status_calidad": "={{ $json.statusExcel }}",
+            "fecha_status": "={{ $json.fechaStatus }}"
+          },
+          "matchingColumns": [],
+          "schema": []
+        }
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        2200,
+        -100
+      ],
+      "id": "d579265b-2ed3-4e43-822d-96a2082efe6e",
+      "name": "Actualizar estatus tanker",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "method": "PATCH",
+        "url": "=https://graph.microsoft.com/v1.0/me/drive/root:/Proyecto%20Agave/Registro_Tankers_Agave.xlsx:/workbook/worksheets('Recepcion')/range(address='{{ $json.rango }}')",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "microsoftOneDriveOAuth2Api",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.excelBody) }}",
+        "options": {
+          "response": {
+            "response": {
+              "neverError": true
+            }
+          }
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2420,
+        -100
+      ],
+      "id": "9db056a1-a7e5-40fa-b04b-1daa331e08c8",
+      "name": "Escribir estatus en Excel",
+      "alwaysOutputData": true,
+      "credentials": {
+        "microsoftOneDriveOAuth2Api": {
+          "name": "microsoftOneDriveOAuth2Api"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Resumen para Telegram. Colapsa los N tankers de un correo en UN mensaje, y\n// lo manda a todo Blending (no solo a Admin).\nconst BLENDING_CHATS = ['100000001'];\n\nconst items = $('Aplicar estatus').all().map(i => i.json);\nconst primero = items[0];\n\nfunction esc(s) {\n  return String(s == null ? '' : s)\n    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');\n}\nfunction paraTodos(texto, silencioso) {\n  return BLENDING_CHATS.map(chatId => ({ json: { silencioso: Boolean(silencioso), chatId, texto } }));\n}\n\nconst ETIQUETA = {\n  approved: 'APROBADO',\n  on_hold: 'ON HOLD',\n  rejected: 'RECHAZADO',\n  unknown: 'NO RECONOCIDO',\n};\n\n// Siempre se devuelve algo: 'Marcar procesado' cuelga de aqui, y si no corriera\n// el schedule releeria el mismo correo cada 10 minutos para siempre.\nif (!primero || primero.silencioso) {\n  // Correo de Director que no habla de tankers: se marca procesado y no se avisa.\n  return paraTodos('', true);\n}\n\nif (!primero.ok) {\n  return paraTodos(\n    '<b>Correo de la Directora sin estatus claro</b>\\n\\n' +\n    '  Asunto: ' + esc(primero.subject) + '\\n' +\n    '  Nota: ' + esc(primero.observaciones) + '\\n\\n' +\n    'Revisalo y usa <b>/estatus &lt;tanker&gt; approved|hold|rejected</b> si hace falta.', false);\n}\n\n// AUDITORIA F-01: la capa 3 corre sola. Si el Excel no se escribio hay que\n// decirlo aqui o no se entera nadie.\nlet avisoExcel = '';\nif (!primero.simulacion && items.some(i => i.aplicado)) {\n  const x = $('Escribir estatus en Excel').all()[0].json || {};\n  if (!x.address) {\n    avisoExcel = '\\n\\n<b>OJO: no se pudo escribir el Excel.</b> La tabla si quedo bien.';\n  }\n}\n\nconst lineas = items.map(i => {\n  if (!i.aplicado) {\n    return '  <b>' + esc(i.tanker_numero) + '</b>  -  ' + esc(i.motivo);\n  }\n  if (i.etapaSinCambio) {\n    return '  <b>' + esc(i.tanker_numero) + '</b>  lote ' + esc(i.lot_number) +\n           '  (ya estaba ' + esc(i.etapa) + ', no se movio)';\n  }\n  const ojo = (i.etapaAnterior === 'asignado' && i.etapa !== 'asignado')\n    ? '  <b>OJO: tenia silo asignado, revisalo</b>' : '';\n  return '  <b>' + esc(i.tanker_numero) + '</b>  lote ' + esc(i.lot_number) +\n         '  (' + esc(i.etapaAnterior) + ' -> ' + esc(i.etapa) + ')' + ojo;\n});\n\nconst cabecera = primero.simulacion\n  ? '<b>[SIMULACION] Estatus leido de la Directora</b>\\n<i>No se escribio nada todavia.</i>\\n\\n'\n  : '<b>Estatus recibido de la Directora</b>\\n\\n';\n\nreturn paraTodos(cabecera +\n  '  Decision: <b>' + (ETIQUETA[primero.status] || primero.status) + '</b>\\n' +\n  '  Dijo: \"' + esc(primero.statusTexto) + '\"\\n' +\n  '  Confianza: ' + esc(primero.confianza) + '\\n\\n' +\n  '<b>Tankers</b>\\n' + lineas.join('\\n') +\n  (primero.observaciones ? '\\n\\n<i>' + esc(primero.observaciones) + '</i>' : '') +\n  avisoExcel, false);\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2640,
+        0
+      ],
+      "id": "9b329f0f-07df-404f-8a76-28ce42d20f48",
+      "name": "Reporte de estatus"
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $json.chatId }}",
+        "text": "={{ $json.texto }}",
+        "additionalFields": {
+          "appendAttribution": false,
+          "parse_mode": "HTML"
+        }
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        2860,
+        0
+      ],
+      "id": "f56676e0-dddb-4fcb-86fe-7ea70c9c2cbb",
+      "name": "Avisar estatus",
+      "credentials": {
+        "telegramApi": {
+          "name": "telegramApi"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const e = $('Aplicar estatus').all()[0].json;\nreturn [{ json: {\n  message_id: e.messageId,\n  fecha: e.received || new Date().toISOString(),\n  remitente: e.sender || '',\n  asunto: e.subject || '',\n  tanker_numero: (e.tankers || []).join(', '),\n  status_detectado: e.status + (e.simulacion ? ' (simulacion)' : ''),\n} }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2640,
+        180
+      ],
+      "id": "3cef662d-7bd7-4cef-a0f2-dbf56201ea6f",
+      "name": "Marcar procesado"
+    },
+    {
+      "parameters": {
+        "operation": "insert",
+        "dataTableId": {
+          "__rl": true,
+          "value": "TBL_PROCESSED_MAIL",
+          "mode": "list",
+          "cachedResultName": "correos_procesados_agave"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "message_id": "={{ $json.message_id }}",
+            "fecha": "={{ $json.fecha }}",
+            "remitente": "={{ $json.remitente }}",
+            "asunto": "={{ $json.asunto }}",
+            "tanker_numero": "={{ $json.tanker_numero }}",
+            "status_detectado": "={{ $json.status_detectado }}"
+          },
+          "matchingColumns": [],
+          "schema": []
+        }
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        2860,
+        180
+      ],
+      "id": "9bfee20c-54e8-498f-9ff3-d091e08afa80",
+      "name": "Guardar correo procesado"
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "value": "TBL_TANKERS",
+          "mode": "list",
+          "cachedResultName": "tankers_agave"
+        },
+        "returnAll": true
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        1320,
+        0
+      ],
+      "id": "59d3d842-12f0-4fff-a4e6-8d9406935118",
+      "name": "Leer tankers (estatus)",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "method": "PATCH",
+        "url": "=https://graph.microsoft.com/v1.0/me/drive/root:/Proyecto%20Agave/Agave%20receiving%20sample%20tracker.xlsx:/workbook/worksheets('Agave Sample Tracker')/range(address='H{{ $json.filaTracker || 1400 }}')",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "microsoftOneDriveOAuth2Api",
+        "options": {
+          "response": {
+            "response": {
+              "neverError": true
+            }
+          }
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ values: [[ $json.statusExcel ]] }) }}"
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2420,
+        120
+      ],
+      "id": "fcd0d61e-dbde-40b4-8f46-5859ddc6de8d",
+      "name": "Escribir status en tracker",
+      "alwaysOutputData": true,
+      "credentials": {
+        "microsoftOneDriveOAuth2Api": {
+          "name": "microsoftOneDriveOAuth2Api"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "14b7032f-cf31-49b4-b6fd-3a4b90764407",
+              "leftValue": "={{ $json.silencioso !== true }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        2750,
+        -60
+      ],
+      "id": "22a91935-fb4f-4a18-b22f-ee7b2d41d04d",
+      "name": "Vale la pena avisar?"
+    }
+  ],
+  "connections": {
+    "Cada 10 minutos": {
+      "main": [
+        [
+          {
+            "node": "Leer correos Directora",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Leer correos Directora": {
+      "main": [
+        [
+          {
+            "node": "Leer correos procesados",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Leer correos procesados": {
+      "main": [
+        [
+          {
+            "node": "Elegir correo nuevo",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Elegir correo nuevo": {
+      "main": [
+        [
+          {
+            "node": "Preparar parseo",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Preparar parseo": {
+      "main": [
+        [
+          {
+            "node": "Leer estatus con Claude",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Leer estatus con Claude": {
+      "main": [
+        [
+          {
+            "node": "Leer tankers (estatus)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Aplicar estatus": {
+      "main": [
+        [
+          {
+            "node": "Escribir de verdad?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Escribir de verdad?": {
+      "main": [
+        [
+          {
+            "node": "Escribir estatus en Excel",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Actualizar estatus tanker",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Escribir status en tracker",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Reporte de estatus",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Actualizar estatus tanker": {
+      "main": [
+        []
+      ]
+    },
+    "Escribir estatus en Excel": {
+      "main": [
+        [
+          {
+            "node": "Reporte de estatus",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Reporte de estatus": {
+      "main": [
+        [
+          {
+            "node": "Vale la pena avisar?",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Marcar procesado",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Marcar procesado": {
+      "main": [
+        [
+          {
+            "node": "Guardar correo procesado",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Leer tankers (estatus)": {
+      "main": [
+        [
+          {
+            "node": "Aplicar estatus",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Escribir status en tracker": {
+      "main": [
+        []
+      ]
+    },
+    "Vale la pena avisar?": {
+      "main": [
+        [
+          {
+            "node": "Avisar estatus",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  }
+}
