@@ -2,7 +2,7 @@
 
 [🇺🇸 English](README.md) · 🇲🇽 Español
 
-Bot de Telegram construido sobre **n8n** que sigue cada pipa (tanker) de jarabe de agave desde que llega hasta que se descarga. Se construyó para una planta de producción de bebidas. <!-- PENDIENTE: confirmar con mi empleador la redacción final de esta frase antes de hacer público el repositorio. --> Este repositorio es una **copia anonimizada**: personas, empresas, correos, IDs y servidores están sustituidos por valores de ejemplo.
+Bot de Telegram construido sobre **n8n** que sigue cada pipa (tanker) de jarabe de agave desde que llega hasta que se descarga. Se construyó para una planta de producción de bebidas. Este repositorio es una **copia anonimizada**: personas, empresas, correos, IDs y servidores están sustituidos por valores de ejemplo.
 
 **Temas:** `n8n` · `telegram-bot` · `claude-vision` · `automation` · `supply-chain`
 
@@ -119,3 +119,7 @@ No se incluyen los esquemas de las tablas ni las plantillas de Excel: es una imp
 ## Licencia
 
 [MIT](LICENSE)
+
+## Autor
+
+Diseñado y desarrollado por [DevGCD](https://github.com/DevGCD).

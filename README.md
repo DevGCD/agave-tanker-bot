@@ -2,7 +2,7 @@
 
 🇺🇸 English · [🇲🇽 Español](README.es.md)
 
-A Telegram bot built on **n8n** that follows every agave syrup tanker from arrival to unloading. It was built for a beverage production plant. <!-- TODO: confirm the final wording of this sentence with my employer before making the repository public. --> This repository is an **anonymized copy**: people, companies, e-mail addresses, IDs and servers are replaced with placeholders.
+A Telegram bot built on **n8n** that follows every agave syrup tanker from arrival to unloading. It was built for a beverage production plant. This repository is an **anonymized copy**: people, companies, e-mail addresses, IDs and servers are replaced with placeholders.
 
 **Topics:** `n8n` · `telegram-bot` · `claude-vision` · `automation` · `supply-chain`
 
@@ -121,3 +121,7 @@ The table schemas and the Excel templates are not included, so this is a referen
 ## License
 
 [MIT](LICENSE)
+
+## Author
+
+Designed and built by [DevGCD](https://github.com/DevGCD).
